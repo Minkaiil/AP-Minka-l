@@ -5,7 +5,7 @@
 | **Atelier** | AP 1, chantier 3 |
 | **Objectif** | Sauvegarder automatiquement le serveur critique de l'infrastructure (`DC01`) et prouver qu'on sait le restaurer |
 | **Prérequis** | [Active Directory et DNS](../../Infrastructure/Active-Directory/Active-Directory.md) |
-| **État** | **En cours** : job de sauvegarde de DC01 configuré, première sauvegarde en cours |
+| **État** | **En cours** : DC01 sauvegardé avec succès, test de restauration à faire |
 
 ## Plan
 
@@ -17,7 +17,7 @@
 | 4 | Disque des sauvegardes `V:` en ReFS | Réalisé |
 | 5 | Installer Veeam Backup & Replication 13.1 (Community Edition) | Réalisé |
 | 6 | Déclarer le dépôt de sauvegarde | Réalisé |
-| 7 | Sauvegarder DC01 (job planifié) | En cours |
+| 7 | Sauvegarder DC01 (job planifié) | Réalisé |
 | 8 | Tester les restaurations | À faire |
 
 ## Veeam en quelques mots
@@ -241,6 +241,21 @@ Pour ne pas saturer le serveur de sauvegarde, le dépôt traite **une tâche à 
 Add-MpPreference -ExclusionPath "V:\", "C:\Program Files\Veeam", "C:\ProgramData\Veeam", "C:\Program Files\PostgreSQL"
 ```
 
+### Première sauvegarde
+
+La première sauvegarde est **complète** et se termine en **Success**, sans avertissement ni erreur, en 15 minutes 52 :
+
+| Mesure | Valeur | Lecture |
+| --- | --- | --- |
+| Données traitées | 13,4 Go | Les blocs utilisés du disque de `DC01`, pas sa taille totale |
+| Données transférées | **7,3 Go** | Après compression et déduplication : un gain de **1,7×** |
+| Débit | 52 Mo/s | |
+| Goulot d'étranglement | Réseau | Le réseau virtuel partagé du Proxmox de la classe limite le débit, pas le serveur de sauvegarde |
+
+![Première sauvegarde de DC01 réussie](images/25-job-succes.png)
+
+Les sauvegardes suivantes sont **incrémentales** : seuls les blocs modifiés depuis la veille sont copiés, quelques centaines de Mo, en quelques minutes.
+
 ## Questions pour l'oral
 
 - **Pourquoi un serveur de sauvegarde dédié ?** Si un serveur de production tombe, ses sauvegardes sont ailleurs et restent disponibles.
@@ -253,4 +268,5 @@ Add-MpPreference -ExclusionPath "V:\", "C:\Program Files\Veeam", "C:\ProgramData
 - **Pourquoi ne sauvegarder que DC01 ?** On sauvegarde ce qui est unique et difficile à reconstruire : DC02 se reconstruit par réplication, un poste se réinstalle. Le périmètre tient aussi compte des ressources du serveur de sauvegarde.
 - **Pourquoi un traitement applicatif sur un contrôleur de domaine ?** Sans lui, la base de l'annuaire serait copiée en cours d'écriture et pourrait être incohérente à la restauration.
 - **Pourquoi exclure les sauvegardes de l'antivirus ?** Defender analyserait chaque bloc écrit par Veeam : double charge processeur et sauvegardes ralenties.
+- **Que veut dire « Transferred 7,3 Go (1,7x) » ?** Veeam a lu 13,4 Go de blocs utilisés et n'en a écrit que 7,3 Go grâce à la compression et à la déduplication.
 - **Pourquoi tester les restaurations ?** Une sauvegarde qui n'a jamais été restaurée n'est pas une preuve : c'est la restauration qui compte.
