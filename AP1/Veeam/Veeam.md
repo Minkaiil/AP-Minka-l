@@ -5,7 +5,7 @@
 | **Atelier** | AP 1, chantier 3 |
 | **Objectif** | Sauvegarder automatiquement le serveur critique de l'infrastructure (`DC01`) et prouver qu'on sait le restaurer |
 | **Prérequis** | [Active Directory et DNS](../../Infrastructure/Active-Directory/Active-Directory.md) |
-| **État** | **En cours** : DC01 sauvegardé avec succès, test de restauration à faire |
+| **État** | **Réalisé** : DC01 sauvegardé chaque jour, restauration testée |
 
 ## Plan
 
@@ -18,7 +18,7 @@
 | 5 | Installer Veeam Backup & Replication 13.1 (Community Edition) | Réalisé |
 | 6 | Déclarer le dépôt de sauvegarde | Réalisé |
 | 7 | Sauvegarder DC01 (job planifié) | Réalisé |
-| 8 | Tester les restaurations | À faire |
+| 8 | Tester une restauration | Réalisé |
 
 ## Veeam en quelques mots
 
@@ -156,117 +156,104 @@ L'ISO est ensuite démontée et supprimée pour libérer 19 Go sur `C:`. La cons
 
 À l'installation, Veeam a créé un dépôt par défaut sur le plus grand volume, `V:\Backup`. Il est conservé plutôt que d'en créer un second sur le même disque, et renommé pour être identifiable (*Backup Infrastructure > Backup Repositories > Properties*) :
 
-| Réglage | Valeur |
-| --- | --- |
-| Nom | `Depot-SRV-VEEAM-V` |
-| Description | Disque V: ReFS, sauvegardes des serveurs redone.local |
-| Chemin | `V:\Backup` |
-| Tâches simultanées | **1** (4 par défaut, visible sur la capture) : une seule sauvegarde à la fois, pour ne pas saturer le serveur |
+| Réglage | Valeur | Pourquoi |
+| --- | --- | --- |
+| Nom | `Depot-SRV-VEEAM-V` | Identifiable au premier coup d'œil |
+| Description | Disque V: ReFS, sauvegardes des serveurs redone.local | |
+| Chemin | `V:\Backup` | Disque dédié aux sauvegardes |
+| Tâches simultanées | **1** | Une seule sauvegarde à la fois, pour ne pas saturer le serveur |
 
-![Chemin du dépôt](images/16-depot-chemin.png)
+Le dépôt est de type Windows, hébergé par `SRV-VEEAM.redone.local`, avec une capacité de 99,9 Go. Le volume étant en ReFS, Veeam utilise le Fast Clone.
 
-Le dépôt est de type Windows, hébergé par `SRV-VEEAM.redone.local`, avec une capacité de 99,9 Go dont 98,8 Go libres. Le volume étant en ReFS, Veeam utilise le Fast Clone.
+![Dépôt de sauvegarde](images/16-depot.png)
 
-![Dépôt de sauvegarde](images/17-depot.png)
-
-## 8. Machines à protéger
-
-Les machines Windows sont regroupées dans un **groupe de protection** (*Inventory > Physical and Cloud Infrastructure > Create Protection Group*). Veeam s'y connecte et y installe lui-même son agent : rien n'est fait à la main sur les machines.
-
-| Réglage | Valeur |
-| --- | --- |
-| Nom | `PG-Serveurs-Windows` |
-| Type | Ordinateurs individuels |
-| Machines | `dc01.redone.local`, `dc02.redone.local`, `client01.redone.local` |
-| Identifiants | `REDONE\Administrateur`, enregistré une fois dans Veeam (*Stored*) |
-
-Les machines sont déclarées par leur **nom DNS**, pas par leur adresse IP : le groupe reste valable si une adresse change.
-
-Le groupe rassemble les machines Windows du domaine et y prépare l'agent ; le choix de celles qui sont réellement sauvegardées se fait dans le job (section 9).
-
-![Machines du groupe de protection](images/18-groupe-machines.png)
-
-**Dépannage** : au premier test, `client01` échouait alors que les deux contrôleurs de domaine passaient. Le nom était bien résolu (`nslookup` → 10.2.81.10) et le poste bien sur le profil réseau du domaine, mais le **pare-feu de Windows 11** bloque par défaut le partage de fichiers (SMB, partage administratif `ADMIN$` utilisé pour copier l'agent) et le ping. Sur un contrôleur de domaine, ces règles sont ouvertes d'office (SYSVOL, NETLOGON). Le groupe de règles est activé sur le poste par son identifiant, indépendant de la langue de Windows :
+Les dossiers de Veeam et le disque `V:` sont **exclus de l'analyse antivirus**, comme le recommande Veeam : sinon Defender analyse chaque bloc écrit, ce qui double la charge du processeur.
 
 ```
-Enable-NetFirewallRule -Group "@FirewallAPI.dll,-28502"
+Add-MpPreference -ExclusionPath "V:\", "C:\Program Files\Veeam", "C:\ProgramData\Veeam", "C:\Program Files\PostgreSQL"
 ```
 
-Le test de connexion réussit alors sur les trois machines.
+## 8. Périmètre de sauvegarde
 
-![Test de connexion](images/19-test-connexion.png)
-
-Veeam enregistre le groupe et prépare le déploiement.
-
-![Création du groupe](images/20-deploiement.png)
-
-L'agent est **installé** sur les trois machines, toutes en ligne : deux Windows Server 2022 et un Windows 11 25H2.
-
-![Agents installés](images/21-machines-protegees.png)
-
-## 9. Job de sauvegarde
-
-*Home > Backup Job > Windows computer*, en mode **Server** géré par le serveur de sauvegarde (*Managed by backup server*) : c'est Veeam qui pilote l'agent installé sur la machine.
-
-Le job protège **DC01** seulement. Le périmètre est choisi machine par machine : on sauvegarde ce qui contient des données uniques et difficiles à reconstruire, dans la limite d'un dépôt de 100 Go et d'un serveur de sauvegarde à 4 vCPU.
+On sauvegarde ce qui contient des données uniques et difficiles à reconstruire, dans la limite d'un dépôt de 100 Go et d'un serveur de sauvegarde à 4 vCPU :
 
 | Machine | Sauvegardée | Pourquoi |
 | --- | --- | --- |
-| `DC01` | **Oui**, par ce job | Porte l'Active Directory et le DNS : c'est le cœur du domaine |
-| `DC02` | Non | Se reconstruit à partir de `DC01` par la réplication de l'annuaire ; son agent est installé, il peut être ajouté au job si besoin |
+| `DC01` | **Oui** | Porte l'Active Directory et le DNS : c'est le cœur du domaine |
+| `DC02` | Non | Se reconstruit à partir de `DC01` par la réplication de l'annuaire |
 | `CLIENT01` | Non | Poste de travail : il se réinstalle, les données des utilisateurs sont sur le lecteur `S:` (TrueNAS) |
 | `SRV-GLPI` | Non (piste) | Demande l'agent Veeam pour Linux, dont la compatibilité avec Debian 13 reste à vérifier |
 | TrueNAS | Non | Ses données se protègent par les instantanés ZFS du NAS lui-même |
 
-![Machine protégée](images/22-job-machines.png)
+## 9. Job de sauvegarde
+
+*Home > Backup Job > Windows computer*, en mode **Server** géré par le serveur de sauvegarde (*Managed by backup server*). `DC01` est ajouté par son **nom DNS** (`dc01.redone.local`) avec le compte `REDONE\Administrateur`, enregistré une fois dans Veeam : Veeam s'y connecte et **installe lui-même son agent**, rien n'est fait à la main sur le serveur.
+
+![Machine protégée](images/17-job-machine.png)
 
 La sauvegarde est planifiée **chaque jour à 12h30**, avec **3 nouvelles tentatives** espacées de 10 minutes en cas d'échec. En production, elle tournerait la nuit, hors des heures de travail ; dans le laboratoire, les VM ne fonctionnent que pendant les séances, d'où un horaire de mi-journée.
 
-![Planification](images/23-job-planification.png)
+![Planification](images/18-job-planification.png)
 
 | Réglage | Valeur | Pourquoi |
 | --- | --- | --- |
 | Nom | `Job-Server-Windows` | |
 | Mode de sauvegarde | Ordinateur entier | Image complète : restauration d'un fichier comme de la machine entière |
 | Dépôt | `Depot-SRV-VEEAM-V` | Disque `V:` en ReFS |
-| Rétention | 7 jours | Une semaine de points de restauration |
+| Rétention | 7 jours | Une semaine de points de restauration, les plus anciens sont supprimés automatiquement |
 | Traitement applicatif | Activé (`REDONE\Administrateur`) | Sauvegarde **cohérente de l'Active Directory** : Veeam fige proprement la base pendant la copie (VSS) |
 | Compression | *Dedupe-friendly* | Moins de charge processeur sur le serveur de sauvegarde |
 
-![Résumé du job](images/24-job-resume.png)
+![Résumé du job](images/19-job-resume.png)
 
-Pour ne pas saturer le serveur de sauvegarde, le dépôt traite **une tâche à la fois**, et les dossiers de Veeam et le disque `V:` sont **exclus de l'analyse antivirus** (recommandation de Veeam : sinon Defender analyse chaque bloc écrit) :
+## 10. Sauvegardes
 
-```
-Add-MpPreference -ExclusionPath "V:\", "C:\Program Files\Veeam", "C:\ProgramData\Veeam", "C:\Program Files\PostgreSQL"
-```
+### Première sauvegarde : complète
 
-### Première sauvegarde
-
-La première sauvegarde est **complète** et se termine en **Success**, sans avertissement ni erreur, en 15 minutes 52 :
+Elle se termine en **Success**, sans avertissement ni erreur, en 15 min 52 :
 
 | Mesure | Valeur | Lecture |
 | --- | --- | --- |
 | Données traitées | 13,4 Go | Les blocs utilisés du disque de `DC01`, pas sa taille totale |
 | Données transférées | **7,3 Go** | Après compression et déduplication : un gain de **1,7×** |
-| Débit | 52 Mo/s | |
-| Goulot d'étranglement | Réseau | Le réseau virtuel partagé du Proxmox de la classe limite le débit, pas le serveur de sauvegarde |
+| Goulot d'étranglement | Réseau | Le réseau virtuel partagé du Proxmox de la classe limite le débit |
 
-![Première sauvegarde de DC01 réussie](images/25-job-succes.png)
+![Sauvegarde complète](images/20-sauvegarde-complete.png)
 
-Les sauvegardes suivantes sont **incrémentales** : seuls les blocs modifiés depuis la veille sont copiés, quelques centaines de Mo, en quelques minutes.
+### Sauvegarde suivante : incrémentale
+
+Seuls les blocs modifiés depuis la sauvegarde précédente sont lus et copiés : **344 Mo** transférés au lieu de 7,3 Go, en **2 min 51** au lieu de 15 min 52.
+
+![Sauvegarde incrémentale](images/21-sauvegarde-incrementale.png)
+
+## 11. Restauration d'un fichier
+
+Scénario : un fichier est supprimé par erreur sur `DC01`.
+
+1. Sur `DC01`, un fichier témoin `C:\Test\document test.txt` est créé, puis sauvegardé par le job.
+2. Le fichier est supprimé et la corbeille vidée.
+3. Dans Veeam : *Home > Backups > Disk > Job-Server-Windows*, clic droit sur `dc01.redone.local` > *Restore guest files > Microsoft Windows*, dernier point de restauration > *Browse*.
+4. Le **Backup Browser** affiche le disque de `DC01` tel qu'il était au moment de la sauvegarde. Clic droit sur le fichier > *Restore > Overwrite* : il est remis à sa place d'origine.
+
+La restauration réussit : 1 fichier, 0 erreur, en 3 secondes.
+
+![Restauration du fichier](images/22-restauration.png)
+
+Le fichier est de retour sur `DC01`, avec sa date de modification d'origine.
+
+![Fichier restauré](images/23-fichier-restaure.png)
 
 ## Questions pour l'oral
 
 - **Pourquoi un serveur de sauvegarde dédié ?** Si un serveur de production tombe, ses sauvegardes sont ailleurs et restent disponibles.
 - **Pourquoi un disque séparé pour les sauvegardes ?** Une panne ou une réinstallation du système n'emporte pas les sauvegardes.
 - **Pourquoi ReFS ?** Le Fast Clone accélère les sauvegardes complètes et économise de l'espace.
-- **Qu'est-ce que la règle 3-2-1 ?** 3 copies des données, sur 2 supports différents, dont 1 hors site.
 - **Pourquoi vérifier l'empreinte SHA-256 de l'ISO ?** Pour s'assurer que le fichier n'a été ni corrompu au téléchargement ni modifié : seul un fichier identique à celui de l'éditeur donne la même empreinte.
 - **Pourquoi le logiciel sur `C:` et les données sur `V:` ?** Le disque système reste léger et une réinstallation de Windows n'emporte pas les données de sauvegarde.
-- **Pourquoi le déploiement a-t-il d'abord échoué sur le poste client ?** Le pare-feu de Windows 11 bloquait le partage de fichiers utilisé pour copier l'agent. En entreprise, on ouvrirait ces règles sur tous les postes par GPO.
 - **Pourquoi ne sauvegarder que DC01 ?** On sauvegarde ce qui est unique et difficile à reconstruire : DC02 se reconstruit par réplication, un poste se réinstalle. Le périmètre tient aussi compte des ressources du serveur de sauvegarde.
 - **Pourquoi un traitement applicatif sur un contrôleur de domaine ?** Sans lui, la base de l'annuaire serait copiée en cours d'écriture et pourrait être incohérente à la restauration.
 - **Pourquoi exclure les sauvegardes de l'antivirus ?** Defender analyserait chaque bloc écrit par Veeam : double charge processeur et sauvegardes ralenties.
-- **Que veut dire « Transferred 7,3 Go (1,7x) » ?** Veeam a lu 13,4 Go de blocs utilisés et n'en a écrit que 7,3 Go grâce à la compression et à la déduplication.
+- **Complète ou incrémentale ?** La complète copie tous les blocs utilisés (7,3 Go ici) ; l'incrémentale seulement ceux qui ont changé (344 Mo), d'où une sauvegarde quotidienne rapide et légère.
+- **Que veut dire « Overwrite » à la restauration ?** Le fichier est remis à son emplacement d'origine ; « Keep » le restaurerait à côté sous un autre nom, si l'original existe encore.
+- **Qu'est-ce que la règle 3-2-1, et où en est-on ?** 3 copies, sur 2 supports différents, dont 1 hors site. Ici : les données et une copie sur `V:`. Une copie de sauvegarde vers TrueNAS ajouterait le second support.
 - **Pourquoi tester les restaurations ?** Une sauvegarde qui n'a jamais été restaurée n'est pas une preuve : c'est la restauration qui compte.

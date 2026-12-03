@@ -1,6 +1,6 @@
 # AP 1 - Services d'infrastructure : partages, GLPI et sauvegarde
 
-> État : **en cours**. Cet atelier s'appuie sur l'[infrastructure de base](../Infrastructure/README.md), déjà en place.
+> État : **réalisé**. Cet atelier s'appuie sur l'[infrastructure de base](../Infrastructure/README.md), déjà en place.
 
 ## Contexte
 
@@ -18,7 +18,7 @@ Le domaine `redone.local`, son DNS, ses deux contrôleurs, le poste client et le
 | --- | --- | --- | --- |
 | 1 | Partages des 10 services et lecteur `S:` par GPO | [Partages-Services](Partages-Services/Partages-Services.md) | Réalisé |
 | 2 | GLPI sur Debian, lié à l'annuaire | [GLPI](GLPI/GLPI.md) | Réalisé |
-| 3 | Sauvegarde avec Veeam Backup & Replication | [Veeam](Veeam/Veeam.md) | En cours |
+| 3 | Sauvegarde avec Veeam Backup & Replication | [Veeam](Veeam/Veeam.md) | Réalisé |
 
 ## Prérequis
 
