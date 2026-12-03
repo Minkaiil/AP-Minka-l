@@ -3,8 +3,8 @@
 | | |
 | --- | --- |
 | **Atelier** | AP 1, chantier 3 |
-| **Objectif** | Sauvegarder automatiquement les machines de l'infrastructure et prouver qu'on sait les restaurer |
-| **Prérequis** | [Active Directory et DNS](../../Infrastructure/Active-Directory/Active-Directory.md), [TrueNAS](../../Infrastructure/TrueNAS/TrueNAS.md) |
+| **Objectif** | Sauvegarder automatiquement le serveur critique de l'infrastructure (`DC01`) et prouver qu'on sait le restaurer |
+| **Prérequis** | [Active Directory et DNS](../../Infrastructure/Active-Directory/Active-Directory.md) |
 | **État** | **En cours** : job de sauvegarde de DC01 configuré, première sauvegarde en cours |
 
 ## Plan
@@ -161,7 +161,7 @@ L'ISO est ensuite démontée et supprimée pour libérer 19 Go sur `C:`. La cons
 | Nom | `Depot-SRV-VEEAM-V` |
 | Description | Disque V: ReFS, sauvegardes des serveurs redone.local |
 | Chemin | `V:\Backup` |
-| Tâches simultanées | 4 au maximum (valeur par défaut), pour ne pas saturer le disque |
+| Tâches simultanées | **1** (4 par défaut, visible sur la capture) : une seule sauvegarde à la fois, pour ne pas saturer le serveur |
 
 ![Chemin du dépôt](images/16-depot-chemin.png)
 
@@ -181,6 +181,8 @@ Les machines Windows sont regroupées dans un **groupe de protection** (*Invento
 | Identifiants | `REDONE\Administrateur`, enregistré une fois dans Veeam (*Stored*) |
 
 Les machines sont déclarées par leur **nom DNS**, pas par leur adresse IP : le groupe reste valable si une adresse change.
+
+Le groupe rassemble les machines Windows du domaine et y prépare l'agent ; le choix de celles qui sont réellement sauvegardées se fait dans le job (section 9).
 
 ![Machines du groupe de protection](images/18-groupe-machines.png)
 
@@ -206,7 +208,15 @@ L'agent est **installé** sur les trois machines, toutes en ligne : deux Windows
 
 *Home > Backup Job > Windows computer*, en mode **Server** géré par le serveur de sauvegarde (*Managed by backup server*) : c'est Veeam qui pilote l'agent installé sur la machine.
 
-Le job protège **DC01**, le serveur critique : il porte l'Active Directory et le DNS. `DC02` se reconstruit à partir de `DC01` par la réplication de l'annuaire, et un poste client se réinstalle ; ils restent dans le groupe de protection, prêts à être ajoutés si l'espace le permet.
+Le job protège **DC01** seulement. Le périmètre est choisi machine par machine : on sauvegarde ce qui contient des données uniques et difficiles à reconstruire, dans la limite d'un dépôt de 100 Go et d'un serveur de sauvegarde à 4 vCPU.
+
+| Machine | Sauvegardée | Pourquoi |
+| --- | --- | --- |
+| `DC01` | **Oui**, par ce job | Porte l'Active Directory et le DNS : c'est le cœur du domaine |
+| `DC02` | Non | Se reconstruit à partir de `DC01` par la réplication de l'annuaire ; son agent est installé, il peut être ajouté au job si besoin |
+| `CLIENT01` | Non | Poste de travail : il se réinstalle, les données des utilisateurs sont sur le lecteur `S:` (TrueNAS) |
+| `SRV-GLPI` | Non (piste) | Demande l'agent Veeam pour Linux, dont la compatibilité avec Debian 13 reste à vérifier |
+| TrueNAS | Non | Ses données se protègent par les instantanés ZFS du NAS lui-même |
 
 ![Machine protégée](images/22-job-machines.png)
 
@@ -240,6 +250,7 @@ Add-MpPreference -ExclusionPath "V:\", "C:\Program Files\Veeam", "C:\ProgramData
 - **Pourquoi vérifier l'empreinte SHA-256 de l'ISO ?** Pour s'assurer que le fichier n'a été ni corrompu au téléchargement ni modifié : seul un fichier identique à celui de l'éditeur donne la même empreinte.
 - **Pourquoi le logiciel sur `C:` et les données sur `V:` ?** Le disque système reste léger et une réinstallation de Windows n'emporte pas les données de sauvegarde.
 - **Pourquoi le déploiement a-t-il d'abord échoué sur le poste client ?** Le pare-feu de Windows 11 bloquait le partage de fichiers utilisé pour copier l'agent. En entreprise, on ouvrirait ces règles sur tous les postes par GPO.
+- **Pourquoi ne sauvegarder que DC01 ?** On sauvegarde ce qui est unique et difficile à reconstruire : DC02 se reconstruit par réplication, un poste se réinstalle. Le périmètre tient aussi compte des ressources du serveur de sauvegarde.
 - **Pourquoi un traitement applicatif sur un contrôleur de domaine ?** Sans lui, la base de l'annuaire serait copiée en cours d'écriture et pourrait être incohérente à la restauration.
 - **Pourquoi exclure les sauvegardes de l'antivirus ?** Defender analyserait chaque bloc écrit par Veeam : double charge processeur et sauvegardes ralenties.
 - **Pourquoi tester les restaurations ?** Une sauvegarde qui n'a jamais été restaurée n'est pas une preuve : c'est la restauration qui compte.

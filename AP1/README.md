@@ -10,7 +10,7 @@ Le domaine `redone.local`, son DNS, ses deux contrôleurs, le poste client et le
 
 - Rendre le serveur de fichiers exploitable : **un lecteur réseau `S:`** monté par GPO, avec le dossier de chaque service et un dossier commun.
 - Déployer **GLPI** sur un serveur Debian (`SRV-GLPI`), relié à l'annuaire Active Directory pour que les utilisateurs s'authentifient avec leur compte de domaine.
-- Sauvegarder les machines avec **Veeam Backup & Replication** (`SRV-VEEAM`) et prouver qu'on sait les restaurer.
+- Sauvegarder le serveur critique avec **Veeam Backup & Replication** (`SRV-VEEAM`) et prouver qu'on sait le restaurer.
 
 ## Chantiers
 
