@@ -5,7 +5,7 @@
 | **Atelier** | AP 1, chantier 3 |
 | **Objectif** | Sauvegarder automatiquement les machines de l'infrastructure et prouver qu'on sait les restaurer |
 | **Prérequis** | [Active Directory et DNS](../../Infrastructure/Active-Directory/Active-Directory.md), [TrueNAS](../../Infrastructure/TrueNAS/TrueNAS.md) |
-| **État** | **En cours** : agents déployés sur les machines Windows, job de sauvegarde à créer |
+| **État** | **En cours** : job de sauvegarde de DC01 configuré, première sauvegarde en cours |
 
 ## Plan
 
@@ -17,7 +17,7 @@
 | 4 | Disque des sauvegardes `V:` en ReFS | Réalisé |
 | 5 | Installer Veeam Backup & Replication 13.1 (Community Edition) | Réalisé |
 | 6 | Déclarer le dépôt de sauvegarde | Réalisé |
-| 7 | Sauvegarder DC01, DC02, CLIENT01 et SRV-GLPI | En cours |
+| 7 | Sauvegarder DC01 (job planifié) | En cours |
 | 8 | Tester les restaurations | À faire |
 
 ## Veeam en quelques mots
@@ -202,6 +202,35 @@ L'agent est **installé** sur les trois machines, toutes en ligne : deux Windows
 
 ![Agents installés](images/21-machines-protegees.png)
 
+## 9. Job de sauvegarde
+
+*Home > Backup Job > Windows computer*, en mode **Server** géré par le serveur de sauvegarde (*Managed by backup server*) : c'est Veeam qui pilote l'agent installé sur la machine.
+
+Le job protège **DC01**, le serveur critique : il porte l'Active Directory et le DNS. `DC02` se reconstruit à partir de `DC01` par la réplication de l'annuaire, et un poste client se réinstalle ; ils restent dans le groupe de protection, prêts à être ajoutés si l'espace le permet.
+
+![Machine protégée](images/22-job-machines.png)
+
+La sauvegarde est planifiée **chaque jour à 12h30**, avec **3 nouvelles tentatives** espacées de 10 minutes en cas d'échec. En production, elle tournerait la nuit, hors des heures de travail ; dans le laboratoire, les VM ne fonctionnent que pendant les séances, d'où un horaire de mi-journée.
+
+![Planification](images/23-job-planification.png)
+
+| Réglage | Valeur | Pourquoi |
+| --- | --- | --- |
+| Nom | `Job-Server-Windows` | |
+| Mode de sauvegarde | Ordinateur entier | Image complète : restauration d'un fichier comme de la machine entière |
+| Dépôt | `Depot-SRV-VEEAM-V` | Disque `V:` en ReFS |
+| Rétention | 7 jours | Une semaine de points de restauration |
+| Traitement applicatif | Activé (`REDONE\Administrateur`) | Sauvegarde **cohérente de l'Active Directory** : Veeam fige proprement la base pendant la copie (VSS) |
+| Compression | *Dedupe-friendly* | Moins de charge processeur sur le serveur de sauvegarde |
+
+![Résumé du job](images/24-job-resume.png)
+
+Pour ne pas saturer le serveur de sauvegarde, le dépôt traite **une tâche à la fois**, et les dossiers de Veeam et le disque `V:` sont **exclus de l'analyse antivirus** (recommandation de Veeam : sinon Defender analyse chaque bloc écrit) :
+
+```
+Add-MpPreference -ExclusionPath "V:\", "C:\Program Files\Veeam", "C:\ProgramData\Veeam", "C:\Program Files\PostgreSQL"
+```
+
 ## Questions pour l'oral
 
 - **Pourquoi un serveur de sauvegarde dédié ?** Si un serveur de production tombe, ses sauvegardes sont ailleurs et restent disponibles.
@@ -211,4 +240,6 @@ L'agent est **installé** sur les trois machines, toutes en ligne : deux Windows
 - **Pourquoi vérifier l'empreinte SHA-256 de l'ISO ?** Pour s'assurer que le fichier n'a été ni corrompu au téléchargement ni modifié : seul un fichier identique à celui de l'éditeur donne la même empreinte.
 - **Pourquoi le logiciel sur `C:` et les données sur `V:` ?** Le disque système reste léger et une réinstallation de Windows n'emporte pas les données de sauvegarde.
 - **Pourquoi le déploiement a-t-il d'abord échoué sur le poste client ?** Le pare-feu de Windows 11 bloquait le partage de fichiers utilisé pour copier l'agent. En entreprise, on ouvrirait ces règles sur tous les postes par GPO.
+- **Pourquoi un traitement applicatif sur un contrôleur de domaine ?** Sans lui, la base de l'annuaire serait copiée en cours d'écriture et pourrait être incohérente à la restauration.
+- **Pourquoi exclure les sauvegardes de l'antivirus ?** Defender analyserait chaque bloc écrit par Veeam : double charge processeur et sauvegardes ralenties.
 - **Pourquoi tester les restaurations ?** Une sauvegarde qui n'a jamais été restaurée n'est pas une preuve : c'est la restauration qui compte.
