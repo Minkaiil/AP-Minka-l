@@ -10,7 +10,7 @@ Le travail se fait en trois temps :
 
 1. **[Infrastructure de base](Infrastructure/README.md)** : domaine Active Directory, DNS, second contrôleur, postes clients et serveur de fichiers. C'est le socle commun aux deux ateliers.
 2. **[AP 1](AP1/README.md)** : services d'infrastructure ajoutés sur ce socle (lecteur réseau des services, GLPI et sauvegarde Veeam).
-3. **[AP 2](AP2/README.md)** : interconnexion de Proxmox et des switchs physiques, segmentation de bout en bout.
+3. **[AP 2](AP2/README.md)** : supervision de l'infrastructure avec Zabbix et Grafana.
 
 ## Avancement
 
@@ -29,8 +29,9 @@ Le travail se fait en trois temps :
 | AP 1 | Partages des services et lecteur S: par GPO | [Partages-Services](AP1/Partages-Services/Partages-Services.md) | Réalisé |
 | AP 1 | GLPI | [GLPI](AP1/GLPI/GLPI.md) | Réalisé |
 | AP 1 | Sauvegarde Veeam | [Veeam](AP1/Veeam/Veeam.md) | Réalisé |
-| AP 2 | Segmentation de bout en bout | [AP 2](AP2/README.md) | En cours |
-| AP 2 | Routeur Cisco C1111-8P et accès SSH | [Routeur-ISR1100](AP2/Routeur-ISR1100/Routeur-ISR1100.md) | En cours |
+| AP 2 | Supervision Zabbix | [Zabbix](AP2/Zabbix/Zabbix.md) | En cours |
+| AP 2 | Tableau de bord Grafana | à venir | À venir |
+| Annexe | Routeur Cisco C1111-8P (mis de côté) | [Routeur-ISR1100](Annexes/Routeur-ISR1100/Routeur-ISR1100.md) | Mis de côté |
 
 ## TP de cours
 
@@ -71,7 +72,10 @@ Hyperviseur : Proxmox VE 9, nœud `pve`, stockage des VM `Raid5-VMs`, pont `vmbr
 │   ├── Partages-Services/          Lecteur S: par GPO
 │   ├── GLPI/                       Parc et tickets
 │   └── Veeam/                      Sauvegarde
-├── AP2/                            Interconnexion Proxmox et switchs
+├── AP2/                            Supervision
+│   ├── README.md
+│   └── Zabbix/                     Serveur Zabbix
+├── Annexes/                        Travaux mis de côté (routeur Cisco)
 └── TP/                             TP de cours (ClamAV)
 ```
 

@@ -1,6 +1,6 @@
-# AP 2 - Routeur physique Cisco C1111-8P (R-REDONE)
+# Annexe - Routeur physique Cisco C1111-8P (R-REDONE)
 
-> État : **en cours**. Routeur raccordé au réseau de la salle, SSH durci, 8 prises visiteurs avec Internet seul ; tests avec un poste visiteur et supervision Zabbix à venir. Retour à l'[AP 2](../README.md).
+> État : **mis de côté**. Travail exploratoire réalisé en marge des ateliers : le routeur est raccordé au réseau de la salle, l'accès SSH est durci et les prises visiteurs donnent Internet seul. Il ne fait pas partie de l'AP 2, recentrée sur la supervision. Retour à l'[accueil](../../README.md).
 
 ## Le projet en bref
 
