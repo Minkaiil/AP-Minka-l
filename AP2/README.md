@@ -18,7 +18,7 @@ Zabbix collecte les données et déclenche les alertes ; Grafana les met en form
 
 | # | Chantier | Page | État |
 | --- | --- | --- | --- |
-| 1 | Serveur Zabbix (appliance) et supervision des serveurs | [Zabbix](Zabbix/Zabbix.md) | En cours |
+| 1 | Serveur Zabbix (appliance) et supervision des serveurs | [Zabbix](Zabbix/Zabbix.md) | Réalisé |
 | 2 | Tableau de bord Grafana | à venir | À venir |
 
 ## Machine ajoutée
@@ -32,5 +32,4 @@ Zabbix collecte les données et déclenche les alertes ; Grafana les met en form
 | Machine | Ce qui est surveillé |
 | --- | --- |
 | `DC01`, `DC02` | Disponibilité, ressources, services Active Directory et DNS |
-| `SRV-GLPI` | Disponibilité, ressources, Apache et MariaDB |
 | `SRV-VEEAM` | Disponibilité, ressources, services Veeam, espace libre sur `V:` |

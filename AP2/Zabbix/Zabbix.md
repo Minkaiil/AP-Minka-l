@@ -5,7 +5,7 @@
 | **Atelier** | AP 2, chantier 1 |
 | **Objectif** | Superviser les serveurs de l'infrastructure et être alerté dès qu'un incident survient |
 | **Prérequis** | [Active Directory et DNS](../../Infrastructure/Active-Directory/Active-Directory.md) |
-| **État** | **En cours** : serveur Zabbix installé et accessible (étapes 1 à 5) |
+| **État** | **Réalisé** : trois serveurs supervisés, alerte testée |
 | **Accès** | `http://srv-zabbix.redone.local`, compte `Admin` / `zabbix` (voir [Identifiants](../../Identifiants.md)) |
 
 ## Plan
@@ -17,8 +17,8 @@
 | 3 | Réseau, nom et DNS | Réalisé |
 | 4 | Initialiser la base de données | Réalisé |
 | 5 | Première connexion à l'interface web | Réalisé |
-| 6 | Agents Zabbix sur DC01, DC02, SRV-GLPI et SRV-VEEAM | À faire |
-| 7 | Déclencheurs et test d'une alerte | À faire |
+| 6 | Agents Zabbix sur DC01, DC02 et SRV-VEEAM | Réalisé |
+| 7 | Test d'une alerte | Réalisé |
 
 ## 1. Valeurs retenues
 
@@ -27,6 +27,7 @@
 | Nom de la VM (Proxmox) | `SRV-ZABBIX`, VMID 607, pool `Minkail` |
 | Système | Zabbix Appliance (Rocky Linux 8.10), installée par le réseau |
 | Zabbix | 7.4.16 : serveur, interface web, base MySQL |
+| Agents | Zabbix agent 2 (7.4) sur `DC01`, `DC02`, `SRV-VEEAM` |
 | Processeur, mémoire | 2 sockets × 2 cœurs (4 vCPU), 4 Gio |
 | Disque | 32 Gio sur `Raid5-VMs` |
 | Réseau | pont `vmbr2`, **VLAN 600**, VirtIO |
@@ -131,10 +132,71 @@ La base compte **207 tables**, le serveur est actif et commence déjà à se sup
 
 Le mot de passe par défaut est conservé pour faciliter l'accès des correcteurs au laboratoire. En entreprise, il serait changé dès la première connexion.
 
+## 7. Agents sur les serveurs
+
+Un **agent** est un service installé sur chaque serveur : il mesure le processeur, la mémoire, les disques et les services, et répond au serveur Zabbix sur le **port 10050**.
+
+| Machine | Adresse | Pourquoi la superviser |
+| --- | --- | --- |
+| `DC01` | 10.2.81.2 | Annuaire et DNS principal |
+| `DC02` | 10.2.81.3 | Second contrôleur : il prend le relais si `DC01` tombe |
+| `SRV-VEEAM` | 10.2.81.7 | Sauvegardes : l'espace libre du disque `V:` est surveillé |
+
+Sur chaque machine, l'agent **Zabbix agent 2** (Windows, 7.4, MSI) est téléchargé depuis `zabbix.com/download_agents` et installé avec :
+
+| Champ | Valeur |
+| --- | --- |
+| Host name | nom de la machine (`DC01`, `DC02`, `SRV-VEEAM`) |
+| Zabbix server, active checks | `10.2.81.8` |
+| Port | `10050` |
+
+Le pare-feu de Windows n'accepte le port 10050 que depuis le serveur Zabbix :
+
+```
+New-NetFirewallRule -DisplayName "Zabbix Agent" -Direction Inbound -Protocol TCP -LocalPort 10050 -RemoteAddress 10.2.81.8 -Action Allow
+```
+
+Dans Zabbix, chaque machine est déclarée comme hôte (*Data collection > Hosts > Create host*) avec le même nom que dans l'agent, le modèle **Windows by Zabbix agent**, le groupe **Windows Servers** et une interface agent sur son adresse.
+
+![Déclaration de DC01](images/10-hote-dc01.png)
+
+Les trois serveurs sont joignables (**ZBX** en vert). Le modèle crée automatiquement une centaine d'éléments mesurés et de déclencheurs par serveur Windows : processeur, mémoire, espace disque, services en démarrage automatique. L'hôte *Zabbix server* est l'appliance elle-même, supervisée par son agent local (127.0.0.1).
+
+![Hôtes supervisés](images/11-hotes.png)
+
+Les postes de travail (`CLIENT01`, poste Debian) ne sont pas supervisés : on surveille les serveurs dont dépendent les utilisateurs.
+
+## 8. Test d'une alerte
+
+Scénario : le service DNS d'un contrôleur de domaine s'arrête. Le test est fait sur `DC02` : `DC01` continue de répondre aux requêtes DNS pendant ce temps.
+
+```
+Stop-Service DNS
+```
+
+Moins d'une minute plus tard, Zabbix affiche le problème dans *Monitoring > Problems* : **« "DNS" (Serveur DNS) is not running »**, sévérité *Average*, détecté à 11:02:49.
+
+![Alerte DNS sur DC02](images/12-alerte.png)
+
+Le service est relancé :
+
+```
+Start-Service DNS
+```
+
+Au contrôle suivant, le problème passe en **RESOLVED** à 11:04:49 : Zabbix enregistre l'heure de la panne, l'heure du retour et sa durée, **2 minutes**.
+
+![Alerte résolue](images/13-alerte-resolue.png)
+
+Personne n'a eu à signaler l'incident : il est détecté, horodaté et clos automatiquement.
+
 ## Questions pour l'oral
 
 - **Pourquoi superviser ?** Pour détecter une panne avant qu'un utilisateur la signale, et suivre l'évolution des ressources (disque qui se remplit, processeur saturé).
 - **Pourquoi l'appliance plutôt qu'une installation à la main ?** Elle déploie un serveur Zabbix complet en quelques minutes ; le temps gagné est consacré à la supervision : agents, déclencheurs, alertes.
 - **Comment avez-vous diagnostiqué l'erreur de base de données ?** En comparant la configuration de l'interface et du serveur avec les comptes réellement présents dans la base, puis en comptant les tables : la configuration était provisoire et le schéma incomplet.
 - **Pourquoi deux comptes de base différents ?** Moindre privilège : l'interface web, exposée aux utilisateurs, n'a pas le droit de modifier la structure de la base.
+- **Comment Zabbix sait-il qu'un service est arrêté ?** Le modèle Windows découvre les services en démarrage automatique et crée un déclencheur pour chacun : si l'état n'est plus « en cours d'exécution », un problème est ouvert.
+- **Pourquoi limiter le port 10050 au serveur Zabbix ?** Seul le serveur de supervision a besoin d'interroger l'agent : n'importe quelle autre machine se voit refuser l'accès.
+- **Pourquoi tester sur DC02 et pas DC01 ?** Pour provoquer la panne sans couper le DNS des autres machines : DC01 continue de répondre.
 - **Zabbix ou Grafana ?** Zabbix collecte les données et déclenche les alertes ; Grafana les met en forme dans des tableaux de bord.
