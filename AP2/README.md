@@ -19,7 +19,7 @@ Zabbix collecte les données et déclenche les alertes ; Grafana les met en form
 | # | Chantier | Page | État |
 | --- | --- | --- | --- |
 | 1 | Serveur Zabbix (appliance) et supervision des serveurs | [Zabbix](Zabbix/Zabbix.md) | Réalisé |
-| 2 | Tableau de bord Grafana | à venir | À venir |
+| 2 | Tableau de bord Grafana | [Grafana](Grafana/Grafana.md) | En cours |
 
 ## Machine ajoutée
 

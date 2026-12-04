@@ -32,7 +32,7 @@ Les comptes et mots de passe pour se connecter aux machines et aux applications 
 | AP 1 | GLPI | [GLPI](AP1/GLPI/GLPI.md) | Réalisé |
 | AP 1 | Sauvegarde Veeam | [Veeam](AP1/Veeam/Veeam.md) | Réalisé |
 | AP 2 | Supervision Zabbix | [Zabbix](AP2/Zabbix/Zabbix.md) | Réalisé |
-| AP 2 | Tableau de bord Grafana | à venir | À venir |
+| AP 2 | Tableau de bord Grafana | [Grafana](AP2/Grafana/Grafana.md) | En cours |
 | Annexe | Routeur Cisco C1111-8P (mis de côté) | [Routeur-ISR1100](Annexes/Routeur-ISR1100/Routeur-ISR1100.md) | Mis de côté |
 
 ## TP de cours
@@ -77,7 +77,8 @@ Hyperviseur : Proxmox VE 9, nœud `pve`, stockage des VM `Raid5-VMs`, pont `vmbr
 │   └── Veeam/                      Sauvegarde
 ├── AP2/                            Supervision
 │   ├── README.md
-│   └── Zabbix/                     Serveur Zabbix
+│   ├── Zabbix/                     Serveur Zabbix
+│   └── Grafana/                    Tableau de bord
 ├── Annexes/                        Travaux mis de côté (routeur Cisco)
 └── TP/                             TP de cours (ClamAV)
 ```

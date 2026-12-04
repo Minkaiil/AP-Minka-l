@@ -37,6 +37,7 @@ Retour à l'[accueil](README.md).
 | Base GLPI (MariaDB) | `localhost` sur `SRV-GLPI` | `glpi` | `minka` |
 | Veeam Backup & Replication | console sur `SRV-VEEAM` (`localhost`) | session Windows | `Admin123!` |
 | Zabbix | `http://srv-zabbix.redone.local` | `Admin` | `zabbix` |
+| Grafana | `http://srv-zabbix.redone.local:3000` | `admin` | `admin` |
 | Base Zabbix (MySQL) | `localhost` sur `SRV-ZABBIX` | `zabbix_srv` (serveur), `zabbix_web` (interface) | `Minka2026!` |
 
 ## Annexe : routeur Cisco
