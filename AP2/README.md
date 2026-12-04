@@ -1,6 +1,6 @@
 # AP 2 - Supervision de l'infrastructure : Zabbix et Grafana
 
-> État : **en cours**. Cet atelier s'appuie sur l'[infrastructure de base](../Infrastructure/README.md) et les services de l'[AP 1](../AP1/README.md).
+> État : **réalisé**. Cet atelier s'appuie sur l'[infrastructure de base](../Infrastructure/README.md) et les services de l'[AP 1](../AP1/README.md).
 
 ## Contexte
 
@@ -19,7 +19,7 @@ Zabbix collecte les données et déclenche les alertes ; Grafana les met en form
 | # | Chantier | Page | État |
 | --- | --- | --- | --- |
 | 1 | Serveur Zabbix (appliance) et supervision des serveurs | [Zabbix](Zabbix/Zabbix.md) | Réalisé |
-| 2 | Tableau de bord Grafana | [Grafana](Grafana/Grafana.md) | En cours |
+| 2 | Tableau de bord Grafana | [Grafana](Grafana/Grafana.md) | Réalisé |
 
 ## Machine ajoutée
 

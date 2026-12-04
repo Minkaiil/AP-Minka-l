@@ -32,7 +32,7 @@ Les comptes et mots de passe pour se connecter aux machines et aux applications 
 | AP 1 | GLPI | [GLPI](AP1/GLPI/GLPI.md) | Réalisé |
 | AP 1 | Sauvegarde Veeam | [Veeam](AP1/Veeam/Veeam.md) | Réalisé |
 | AP 2 | Supervision Zabbix | [Zabbix](AP2/Zabbix/Zabbix.md) | Réalisé |
-| AP 2 | Tableau de bord Grafana | [Grafana](AP2/Grafana/Grafana.md) | En cours |
+| AP 2 | Tableau de bord Grafana | [Grafana](AP2/Grafana/Grafana.md) | Réalisé |
 | Annexe | Routeur Cisco C1111-8P (mis de côté) | [Routeur-ISR1100](Annexes/Routeur-ISR1100/Routeur-ISR1100.md) | Mis de côté |
 
 ## TP de cours

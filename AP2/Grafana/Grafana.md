@@ -5,7 +5,7 @@
 | **Atelier** | AP 2, chantier 2 |
 | **Objectif** | Afficher l'état de l'infrastructure dans un tableau de bord, à partir des données collectées par Zabbix |
 | **Prérequis** | [Zabbix](../Zabbix/Zabbix.md) installé et supervisant les serveurs |
-| **État** | **En cours** : Grafana installé et relié à Zabbix |
+| **État** | **Réalisé** : tableau de bord « Infrastructure redone.local » |
 | **Accès** | `http://srv-zabbix.redone.local:3000`, compte `admin` / `admin` (voir [Identifiants](../../Identifiants.md)) |
 
 ## Plan
@@ -15,7 +15,7 @@
 | 1 | Installer Grafana et le plugin Zabbix sur `SRV-ZABBIX` | Réalisé |
 | 2 | Ouvrir le port 3000 dans le pare-feu | Réalisé |
 | 3 | Relier Grafana à l'API de Zabbix | Réalisé |
-| 4 | Tableau de bord | À faire |
+| 4 | Tableau de bord | Réalisé |
 
 ## 1. Valeurs retenues
 
@@ -88,9 +88,33 @@ Le test réussit : Grafana dialogue avec l'**API Zabbix 7.4.16**.
 
 ![Test de la source de données](images/05-test-source.png)
 
+## 5. Tableau de bord
+
+*Connections > Data sources > Build a dashboard*, puis un panneau par information. Le tableau de bord s'appelle **Infrastructure redone.local**.
+
+| Panneau | Requête Zabbix | Visualisation |
+| --- | --- | --- |
+| CPU - serveurs Windows | *Metrics* : groupe `Windows Servers`, hôtes `/.*/`, tag `component: cpu`, élément `CPU utilization` | Courbes (*Time series*) |
+| Mémoire - serveurs Windows | *Metrics* : groupe `Windows Servers`, hôtes `/.*/`, tag `component: memory`, élément `Memory utilization` | Courbes (*Time series*) |
+| Problèmes en cours | *Problems* : groupes et hôtes `/.*/` | Tableau des problèmes |
+
+L'hôte `/.*/` est une expression régulière qui sélectionne **tous les hôtes du groupe** : un serveur ajouté plus tard au groupe apparaît automatiquement, sans modifier le panneau.
+
+Chaque panneau de métriques affiche une courbe par serveur. Les mesures commencent vers 11h30, à l'installation des agents.
+
+![Panneau CPU en cours de configuration](images/06-panneau-cpu.png)
+
+Le tableau de bord réunit la charge processeur et mémoire des trois serveurs Windows et la liste des problèmes en cours, avec leur sévérité.
+
+![Tableau de bord Infrastructure redone.local](images/07-tableau-de-bord.png)
+
+Le panneau des problèmes remonte des points réels à traiter : la mémoire de `DC02` proche de la saturation (*High swap space usage*), un espace disque faible sur la racine du serveur Zabbix et deux services de mise à jour arrêtés sur `SRV-VEEAM`. C'est l'intérêt de la supervision : ces points n'avaient été signalés par personne.
+
 ## Questions pour l'oral
 
 - **Pourquoi Grafana en plus de Zabbix ?** Zabbix collecte et alerte ; Grafana met en forme des tableaux de bord plus lisibles et personnalisables, utiles pour présenter l'état de l'infrastructure.
 - **Comment Grafana obtient-il les données ?** Par l'**API JSON-RPC** de Zabbix (`api_jsonrpc.php`), avec un compte Zabbix ; Grafana ne stocke pas les mesures, il les lit à la demande.
 - **Pourquoi la page Grafana restait-elle bloquée ?** Le pare-feu iptables de l'appliance rejetait le port 3000 : il a fallu ajouter une règle avant la règle de blocage.
+- **Que signifie `/.*/` dans le champ Host ?** Une expression régulière qui correspond à tous les noms : le panneau suit automatiquement les serveurs ajoutés au groupe.
+- **Que montre le tableau de bord sur DC02 ?** Sa mémoire est presque saturée : la supervision révèle un besoin (ajouter de la mémoire à la VM) avant qu'un utilisateur ne constate des lenteurs.
 - **Pourquoi `127.0.0.1` et pas `localhost` ?** `localhost` peut être résolu en IPv6 (`::1`), alors que le serveur web n'écoute qu'en IPv4.
