@@ -12,6 +12,8 @@ Le travail se fait en trois temps :
 2. **[AP 1](AP1/README.md)** : services d'infrastructure ajoutés sur ce socle (lecteur réseau des services, GLPI et sauvegarde Veeam).
 3. **[AP 2](AP2/README.md)** : supervision de l'infrastructure avec Zabbix et Grafana.
 
+Les comptes et mots de passe pour se connecter aux machines et aux applications sont dans **[Identifiants](Identifiants.md)**.
+
 ## Avancement
 
 | Partie | Chantier | Page | État |
@@ -58,6 +60,7 @@ Hyperviseur : Proxmox VE 9, nœud `pve`, stockage des VM `Raid5-VMs`, pont `vmbr
 ```
 .
 ├── README.md                       Vue d'ensemble et avancement
+├── Identifiants.md                 Comptes et mots de passe du laboratoire
 ├── Infrastructure/                 Infrastructure de base
 │   ├── README.md                   Chantiers et machines
 │   ├── Architecture-du-reseau/     Adressage, VLAN, flux
@@ -84,4 +87,4 @@ Hyperviseur : Proxmox VE 9, nœud `pve`, stockage des VM `Raid5-VMs`, pont `vmbr
 - Une page par chantier : objectif, valeurs, étapes avec captures, vérifications, questions pour l'oral.
 - Les captures sont dans le dossier `images/` de chaque page, numérotées dans l'ordre de lecture.
 - Les noms de fichiers, d'OU et de groupes n'ont ni accent ni espace.
-- Aucun mot de passe ni identifiant d'administration n'est publié dans ce dépôt.
+- Les comptes et mots de passe du laboratoire sont regroupés dans [Identifiants](Identifiants.md), pour l'accès des correcteurs.

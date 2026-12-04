@@ -5,25 +5,28 @@
 | **Atelier** | AP 2, chantier 1 |
 | **Objectif** | Superviser les serveurs de l'infrastructure et être alerté dès qu'un incident survient |
 | **Prérequis** | [Active Directory et DNS](../../Infrastructure/Active-Directory/Active-Directory.md) |
-| **État** | **En cours** : machine virtuelle créée |
+| **État** | **En cours** : serveur Zabbix installé et accessible (étapes 1 à 5) |
+| **Accès** | `http://srv-zabbix.redone.local`, compte `Admin` / `zabbix` (voir [Identifiants](../../Identifiants.md)) |
 
 ## Plan
 
 | # | Étape | État |
 | --- | --- | --- |
 | 1 | Créer la VM `SRV-ZABBIX` | Réalisé |
-| 2 | Installer l'appliance Zabbix | À faire |
-| 3 | Réseau, nom et DNS | À faire |
-| 4 | Première connexion à l'interface web | À faire |
-| 5 | Agents Zabbix sur DC01, DC02, SRV-GLPI et SRV-VEEAM | À faire |
-| 6 | Déclencheurs et test d'une alerte | À faire |
+| 2 | Installer l'appliance Zabbix | Réalisé |
+| 3 | Réseau, nom et DNS | Réalisé |
+| 4 | Initialiser la base de données | Réalisé |
+| 5 | Première connexion à l'interface web | Réalisé |
+| 6 | Agents Zabbix sur DC01, DC02, SRV-GLPI et SRV-VEEAM | À faire |
+| 7 | Déclencheurs et test d'une alerte | À faire |
 
 ## 1. Valeurs retenues
 
 | Paramètre | Valeur |
 | --- | --- |
 | Nom de la VM (Proxmox) | `SRV-ZABBIX`, VMID 607, pool `Minkail` |
-| Système | Zabbix Appliance 7.4.14 (image officielle, installation par le réseau) |
+| Système | Zabbix Appliance (Rocky Linux 8.10), installée par le réseau |
+| Zabbix | 7.4.16 : serveur, interface web, base MySQL |
 | Processeur, mémoire | 2 sockets × 2 cœurs (4 vCPU), 4 Gio |
 | Disque | 32 Gio sur `Raid5-VMs` |
 | Réseau | pont `vmbr2`, **VLAN 600**, VirtIO |
@@ -33,12 +36,105 @@
 
 ## 2. Créer la machine virtuelle
 
-L'**appliance Zabbix** est une image officielle qui installe en une fois le système, le serveur Zabbix, l'interface web et la base de données, déjà configurés ensemble. Elle évite d'installer et de relier chaque composant à la main.
+L'**appliance Zabbix** est une image officielle qui installe en une fois le système, le serveur Zabbix, l'interface web et la base de données, déjà configurés ensemble. Le gain de temps est consacré à la supervision elle-même.
 
 ![Récapitulatif de la VM](images/01-vm-confirmation.png)
+
+## 3. Installer l'appliance
+
+Au démarrage sur l'ISO `zabbix_appliance-7.4.14-netinstall.iso`, l'installation est **entièrement automatique** : un fichier de réponses (*kickstart*) partitionne le disque et installe Rocky Linux et Zabbix, en téléchargeant les paquets les plus récents (d'où la version 7.4.16).
+
+![Installation automatique](images/02-installation-automatique.png)
+
+Après le redémarrage, la connexion en `root` sur la console rappelle les identifiants de l'interface web. La carte `eth0` a reçu une adresse provisoire du DHCP de la salle.
+
+![Première connexion](images/03-premiere-connexion.png)
+
+## 4. Réseau, nom et DNS
+
+L'appliance configure le réseau par un **fichier texte par carte**, `/etc/sysconfig/network-scripts/ifcfg-eth0`. Passer en adresse fixe revient à réécrire ce fichier. La console de l'appliance n'ayant pas de presse-papiers, l'administration se fait en **SSH depuis `SRV-GLPI`** (`ssh root@10.2.81.18`, puis `ssh root@10.2.81.8`).
+
+```
+cat > /etc/sysconfig/network-scripts/ifcfg-eth0 <<'EOF'
+DEVICE=eth0
+TYPE=Ethernet
+ONBOOT=yes
+BOOTPROTO=none
+IPADDR=10.2.81.8
+PREFIX=24
+GATEWAY=10.2.81.1
+DNS1=10.2.81.2
+DNS2=10.2.81.3
+DOMAIN=redone.local
+EOF
+hostnamectl set-hostname srv-zabbix.redone.local
+systemctl restart network
+```
+
+| Ligne | Rôle |
+| --- | --- |
+| `BOOTPROTO=none` | Adresse fixe, plus de DHCP |
+| `IPADDR`, `PREFIX`, `GATEWAY` | 10.2.81.8/24, passerelle 10.2.81.1 |
+| `DNS1`, `DNS2`, `DOMAIN` | Les deux contrôleurs de domaine et le suffixe `redone.local` |
+| `ONBOOT=yes` | La carte s'active au démarrage |
+
+![Réseau du serveur](images/04-reseau.png)
+
+Sur `DC01`, enregistrement **A** `srv-zabbix` → `10.2.81.8` avec son **PTR**.
+
+![Enregistrement DNS](images/05-dns.png)
+
+Le nom donne l'adresse et l'adresse donne le nom.
+
+![Résolution directe et inverse](images/06-resolution.png)
+
+## 5. Initialiser la base de données
+
+À la première ouverture, l'interface web affichait une erreur de base de données. Le script de premier démarrage de l'appliance ne s'était pas terminé : les fichiers de configuration contenaient encore des valeurs provisoires (`replace_user`, `replace_password`) et la base ne comptait que 12 tables au lieu de 207.
+
+![Diagnostic : configuration provisoire et base incomplète](images/07-base-diagnostic.png)
+
+La base est recréée et le schéma officiel importé, puis les deux comptes de la base reçoivent un mot de passe, reporté dans la configuration du serveur et de l'interface :
+
+```
+set +H
+systemctl stop zabbix-server
+mysql -e "DROP DATABASE zabbix; CREATE DATABASE zabbix CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;"
+mysql -e "ALTER USER 'zabbix_srv'@'localhost' IDENTIFIED BY 'Minka2026!'; ALTER USER 'zabbix_web'@'localhost' IDENTIFIED BY 'Minka2026!';"
+mysql -e "GRANT ALL PRIVILEGES ON zabbix.* TO 'zabbix_srv'@'localhost'; GRANT SELECT, INSERT, UPDATE, DELETE ON zabbix.* TO 'zabbix_web'@'localhost'; FLUSH PRIVILEGES;"
+mysql -e "SET GLOBAL log_bin_trust_function_creators = 1;"
+zcat /usr/share/zabbix/sql-scripts/mysql/server.sql.gz | mysql --default-character-set=utf8mb4 zabbix
+mysql -e "SET GLOBAL log_bin_trust_function_creators = 0;"
+sed -i 's/^DBUser=.*/DBUser=zabbix_srv/' /etc/zabbix/zabbix_server.conf
+echo 'DBPassword=Minka2026!' >> /etc/zabbix/zabbix_server.conf
+sed -i "s/replace_user/zabbix_web/; s/replace_password/Minka2026!/; s/replace_name/SRV-ZABBIX/" /etc/zabbix/web/zabbix.conf.php
+systemctl start zabbix-server
+```
+
+| Élément | Rôle |
+| --- | --- |
+| `set +H` | Désactive le rappel d'historique de bash, qui interprète le `!` du mot de passe |
+| `utf8mb4_bin` | Encodage et tri exigés par Zabbix |
+| `zabbix_srv`, `zabbix_web` | Un compte par composant : le serveur a tous les droits sur la base, l'interface seulement la lecture et l'écriture des données (**moindre privilège**) |
+| `server.sql.gz` | Schéma et données initiales, de la même version que le serveur (7.4.16) |
+| `log_bin_trust_function_creators` | Autorise temporairement la création des déclencheurs de la base pendant l'import |
+
+La base compte **207 tables**, le serveur est actif et commence déjà à se superviser lui-même.
+
+![Base importée et serveur démarré](images/08-base-importee.png)
+
+## 6. Interface web
+
+`http://srv-zabbix.redone.local`, compte `Admin` / `zabbix`. Le tableau de bord confirme que le serveur fonctionne (*Zabbix server is running : Yes*), en version 7.4.16 pour le serveur et l'interface.
+
+![Tableau de bord](images/09-tableau-de-bord.png)
+
+Le mot de passe par défaut est conservé pour faciliter l'accès des correcteurs au laboratoire. En entreprise, il serait changé dès la première connexion.
 
 ## Questions pour l'oral
 
 - **Pourquoi superviser ?** Pour détecter une panne avant qu'un utilisateur la signale, et suivre l'évolution des ressources (disque qui se remplit, processeur saturé).
-- **Pourquoi l'appliance plutôt qu'une installation à la main ?** Elle déploie un serveur Zabbix complet et cohérent en quelques minutes ; le temps gagné est consacré à la supervision elle-même : agents, déclencheurs, alertes.
+- **Pourquoi l'appliance plutôt qu'une installation à la main ?** Elle déploie un serveur Zabbix complet en quelques minutes ; le temps gagné est consacré à la supervision : agents, déclencheurs, alertes.
+- **Comment avez-vous diagnostiqué l'erreur de base de données ?** En comparant la configuration de l'interface et du serveur avec les comptes réellement présents dans la base, puis en comptant les tables : la configuration était provisoire et le schéma incomplet.
+- **Pourquoi deux comptes de base différents ?** Moindre privilège : l'interface web, exposée aux utilisateurs, n'a pas le droit de modifier la structure de la base.
 - **Zabbix ou Grafana ?** Zabbix collecte les données et déclenche les alertes ; Grafana les met en forme dans des tableaux de bord.

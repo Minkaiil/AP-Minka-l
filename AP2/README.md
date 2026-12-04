@@ -25,7 +25,7 @@ Zabbix collecte les données et déclenche les alertes ; Grafana les met en form
 
 | Machine | VMID | Nom | IP | Rôle |
 | --- | --- | --- | --- | --- |
-| `SRV-ZABBIX` | 607 | `srv-zabbix.redone.local` | 10.2.81.8 | Serveur Zabbix, puis Grafana |
+| `SRV-ZABBIX` | 607 | `srv-zabbix.redone.local` | 10.2.81.8 | Serveur Zabbix 7.4 (appliance), puis Grafana |
 
 ## Serveurs supervisés
 

@@ -117,7 +117,7 @@ Une base et un utilisateur dédiés, dont les droits se limitent à cette base (
 
 ```
 mariadb -e "CREATE DATABASE glpi CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-mariadb -e "CREATE USER 'glpi'@'localhost' IDENTIFIED BY '<mot_de_passe>';"
+mariadb -e "CREATE USER 'glpi'@'localhost' IDENTIFIED BY 'minka';"
 mariadb -e "GRANT ALL PRIVILEGES ON glpi.* TO 'glpi'@'localhost';"
 mariadb-tzinfo-to-sql /usr/share/zoneinfo | mariadb mysql
 mariadb -e "GRANT SELECT ON mysql.time_zone_name TO 'glpi'@'localhost'; FLUSH PRIVILEGES;"
@@ -243,7 +243,7 @@ Sur `DC01`, un compte dédié permet à GLPI de lire l'annuaire :
 ```
 New-ADUser -Name "svc-glpi" -SamAccountName "svc-glpi" -UserPrincipalName "svc-glpi@redone.local" `
   -Path "OU=Administration,DC=redone,DC=local" `
-  -AccountPassword (ConvertTo-SecureString "<mot_de_passe>" -AsPlainText -Force) `
+  -AccountPassword (ConvertTo-SecureString "Minka2026!" -AsPlainText -Force) `
   -Enabled $true -PasswordNeverExpires $true -CannotChangePassword $true
 ```
 

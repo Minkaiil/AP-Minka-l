@@ -94,7 +94,7 @@ Options du contrôleur de domaine :
 | Catalogue global | coché | `DC02` peut authentifier les utilisateurs sans `DC01` |
 | RODC | décoché | Contrôleur complet, pas en lecture seule |
 | Site | `Default-First-Site-Name` | Un seul site dans ce laboratoire |
-| Mot de passe DSRM | défini | Mode de restauration des services d'annuaire (jamais dans une capture ni dans le dépôt) |
+| Mot de passe DSRM | voir [Identifiants](../../Identifiants.md) | Mode de restauration des services d'annuaire |
 
 Réplication à partir de **n'importe quel contrôleur de domaine** (il n'y a que `DC01`), chemins d'accès par défaut. Après la vérification de la configuration, l'installation lance un redémarrage automatique.
 

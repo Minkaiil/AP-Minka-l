@@ -52,7 +52,7 @@ L'installation se termine avec le message « Installation réussie sur DC01 » e
 - **Niveau fonctionnel 2016** : c'est le niveau proposé par défaut, le plus élevé disponible sur Windows Server 2022.
 - **Catalogue global** : obligatoire sur le premier contrôleur de la forêt.
 - **Pas de RODC** : un contrôleur en lecture seule sert aux sites distants, ce qui n'est pas le cas ici.
-- **Mot de passe DSRM** : il protège le mode de restauration des services d'annuaire. Je le conserve dans un gestionnaire de mots de passe et je ne le publie jamais.
+- **Mot de passe DSRM** : il protège le mode de restauration des services d'annuaire. Il est noté dans les [Identifiants](../../Identifiants.md) du laboratoire ; en entreprise, il serait conservé dans un gestionnaire de mots de passe.
 
 ## 4. Vérifier le domaine
 
