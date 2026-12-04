@@ -27,7 +27,6 @@ Les comptes et mots de passe pour se connecter aux machines et aux applications 
 | Infrastructure | AD secondaire | [AD-secondaire](Infrastructure/AD-secondaire/AD-secondaire.md) | Réalisé |
 | Infrastructure | TrueNAS | [TrueNAS](Infrastructure/TrueNAS/TrueNAS.md) | Réalisé |
 | Infrastructure | Poste client Debian 13 (TP) | [Client-Debian](Infrastructure/Client-Debian/Client-Debian.md) | Réalisé |
-| Infrastructure | DHCP | à venir | Reporté |
 | AP 1 | Partages des services et lecteur S: par GPO | [Partages-Services](AP1/Partages-Services/Partages-Services.md) | Réalisé |
 | AP 1 | GLPI | [GLPI](AP1/GLPI/GLPI.md) | Réalisé |
 | AP 1 | Sauvegarde Veeam | [Veeam](AP1/Veeam/Veeam.md) | Réalisé |
@@ -53,7 +52,7 @@ Les ressources qui me sont attribuées sur la plateforme Proxmox de la classe :
 | VLAN ID | 600 à 699 |
 | VMID Proxmox | 600 à 699 |
 
-Hyperviseur : Proxmox VE 9, nœud `pve`, stockage des VM `Raid5-VMs`, pont `vmbr2`. Domaine Active Directory : **`redone.local`** (NetBIOS `REDONE`). Le détail des machines est dans [Infrastructure](Infrastructure/README.md#machines).
+Hyperviseur : Proxmox VE 9, nœud `pve`, stockage des VM `Raid5-VMs`, pont `vmbr2`. Domaine Active Directory : **`redone.local`** (NetBIOS `REDONE`). Toutes les machines ont une adresse fixe : le détail est dans le [plan d'adressage](Infrastructure/Architecture-du-reseau/Architecture-du-reseau.md#plan-dadressage-du-vlan-600).
 
 ## Organisation du dépôt
 

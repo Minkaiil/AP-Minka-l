@@ -104,11 +104,7 @@ Les tests ping montrent que la passerelle et Internet répondent.
 
 Le premier test prouve que le VLAN 600 est bien relié au pfSense, le second que le routage vers Internet fonctionne.
 
-## 8. Sauvegarde
-
-Je prends un **snapshot Proxmox** nommé `apres-chantier1`, sans la RAM, pour revenir à cet état : Windows installé, serveur nommé `DC01`, réseau fonctionnel.
-
-## 9. Questions pour l'oral
+## 8. Questions pour l'oral
 
 - **Pourquoi une IP fixe pour un contrôleur de domaine ?** Les clients et les autres serveurs le trouvent par son adresse, et son DNS doit rester joignable en permanence.
 - **Pourquoi le DNS préféré est-il le serveur lui-même ?** Il héberge la zone du domaine et ses enregistrements SRV, dont l'annuaire a besoin pour fonctionner.

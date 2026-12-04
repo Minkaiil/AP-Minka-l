@@ -22,7 +22,7 @@
 | Passerelle | 10.2.81.1 |
 | DNS | 10.2.81.2 (`DC01`) |
 
-Pas de DHCP dans ce laboratoire : l'adresse est donc fixe.
+Toutes les machines du laboratoire ont une **adresse fixe**, choisie dans le plan d'adressage : avec une dizaine de machines, une attribution manuelle reste simple et chaque machine garde toujours la même adresse.
 
 ## 2. Créer la machine virtuelle
 
@@ -104,7 +104,7 @@ La session s'ouvre. Dans une invite de commandes, `whoami` affiche `redone\adavi
 
 ## 9. Questions pour l'oral
 
-- **Pourquoi une IP fixe sur le client ?** Il n'y a pas de DHCP dans ce laboratoire ; le client doit connaître son adresse, sa passerelle et son DNS.
+- **Pourquoi une IP fixe sur le client ?** Avec une dizaine de machines, l'adressage manuel suffit : chaque machine a une adresse connue, notée dans le plan d'adressage. Avec un parc plus grand, un serveur DHCP sur le contrôleur de domaine distribuerait adresse, passerelle et DNS automatiquement.
 - **Pourquoi le DNS du client est-il `DC01` et pas `8.8.8.8` ?** Le client retrouve le contrôleur de domaine grâce aux enregistrements DNS du domaine, que seul `DC01` possède.
 - **Pourquoi Windows 11 Professionnel ?** L'édition Famille ne peut pas joindre un domaine.
 - **Pourquoi un TPM et l'UEFI ?** Ce sont des prérequis de Windows 11.

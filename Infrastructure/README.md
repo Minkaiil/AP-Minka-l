@@ -15,7 +15,6 @@ Cette partie décrit l'infrastructure commune sur laquelle reposent les deux ate
 | 6 | AD secondaire | [AD secondaire](AD-secondaire/AD-secondaire.md) | Réalisé |
 | 7 | TrueNAS, partages par groupe (étendu dans l'[AP 1](../AP1/Partages-Services/Partages-Services.md)) | [TrueNAS](TrueNAS/TrueNAS.md) | Réalisé |
 | + | Poste Debian 13 avec bureau, adresse fixe (support de TP) | [Poste Debian](Client-Debian/Client-Debian.md) | Réalisé |
-| - | DHCP | à venir | Reporté |
 
 ## Machines
 
@@ -27,8 +26,8 @@ Cette partie décrit l'infrastructure commune sur laquelle reposent les deux ate
 | Serveur de fichiers TrueNAS | `TrueNAS` (603) | `truenas` | 10.2.81.4/24 | 600 |
 | Poste utilisateur Debian 13 | `CLIENT-DEBIAN-linux` (604) | `debian` | 10.2.81.5/24 | 600 |
 
-DNS des machines : `10.2.81.2` (`DC01`) puis `10.2.81.3` (`DC02`). Passerelle : `10.2.81.1`.
+DNS des machines : `10.2.81.2` (`DC01`) puis `10.2.81.3` (`DC02`). Passerelle : `10.2.81.1`. Toutes les adresses sont fixes. Les serveurs ajoutés par les ateliers (`SRV-GLPI`, `SRV-VEEAM`, `SRV-ZABBIX`) figurent dans le [plan d'adressage](Architecture-du-reseau/Architecture-du-reseau.md#plan-dadressage-du-vlan-600).
 
 ## Méthode
 
-Chaque chantier suit la même démarche : je réalise l'étape sur Proxmox, je prends mes captures au fil de l'eau, je vérifie le résultat par un test, puis je pose un snapshot Proxmox (sans la RAM) pour pouvoir revenir à cet état. La documentation permet de refaire l'infrastructure de zéro à tout moment.
+Chaque chantier suit la même démarche : je réalise l'étape sur Proxmox, je prends mes captures au fil de l'eau, puis je vérifie le résultat par un test. La documentation permet de refaire l'infrastructure de zéro à tout moment. `DC01`, le serveur critique, est sauvegardé chaque jour par [Veeam](../AP1/Veeam/Veeam.md).

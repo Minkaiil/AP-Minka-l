@@ -138,11 +138,7 @@ La ligne `Serveur : UnKnown` reste affichée, avec `Address: ::1` : sur un contr
 
 Les serveurs que j'ajouterai ensuite avec une IP fixe (TrueNAS, GLPI) auront leur pointeur de la même façon.
 
-## 8. Sauvegarde
-
-Je prends un **snapshot Proxmox** nommé `apres-chantier2`, sans la RAM : domaine créé, DNS opérationnel.
-
-## 9. Questions pour l'oral
+## 8. Questions pour l'oral
 
 - **Quelle différence entre une forêt, un domaine et un contrôleur de domaine ?** Une forêt regroupe des domaines qui partagent un schéma et une configuration, un domaine est une limite d'administration, et un contrôleur de domaine est un serveur qui porte l'annuaire et authentifie.
 - **À quoi sert le catalogue global ?** Il contient une copie partielle de tous les objets de la forêt, ce qui permet de les rechercher et d'ouvrir une session.

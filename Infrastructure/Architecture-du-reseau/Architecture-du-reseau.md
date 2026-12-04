@@ -18,15 +18,26 @@
 | Passerelle de chaque réseau | adresse .1, portée par le pare-feu pfSense de la plateforme (VLAN créés par l'équipe réseau de la classe) |
 | Domaine Active Directory | `redone.local` |
 
-## Machines
+## Plan d'adressage du VLAN 600
 
-| Machine | IP | VLAN | Rôle | État |
+Toutes les machines ont une **adresse fixe**. Avec une dizaine de machines, l'attribution manuelle reste simple, et chaque serveur garde toujours la même adresse, ce qu'exigent les enregistrements DNS. Les adresses sont réservées par plage :
+
+| Plage | Usage |
+| --- | --- |
+| 10.2.81.1 | Passerelle (pfSense de la plateforme) |
+| 10.2.81.2 à 10.2.81.9 | Serveurs |
+| 10.2.81.10 et au-delà | Postes de travail |
+
+| Machine | VMID | IP | Rôle | Partie |
 | --- | --- | --- | --- | --- |
-| `DC01` | 10.2.81.2/24 | 600 | Contrôleur de domaine, DNS | Réalisé |
-| `DC02` | 10.2.81.3 | 600 | Second contrôleur de domaine | Réalisé |
-| `truenas` | 10.2.81.4 | 600 | Serveur de fichiers TrueNAS | Réalisé |
-| `CLIENT01` | 10.2.81.10 | 600 | Poste Windows 11 | Réalisé |
-| `SRV-GLPI` | à définir | 600 | GLPI (Debian) | À venir |
+| `DC01` | 600 | 10.2.81.2 | Contrôleur de domaine, DNS | Infrastructure |
+| `DC02` | 602 | 10.2.81.3 | Second contrôleur de domaine, DNS | Infrastructure |
+| `truenas` | 603 | 10.2.81.4 | Serveur de fichiers TrueNAS | Infrastructure |
+| `debian` | 604 | 10.2.81.5 | Poste Debian (TP) | Infrastructure |
+| `SRV-GLPI` | 605 | 10.2.81.6 | GLPI : parc et tickets | AP 1 |
+| `SRV-VEEAM` | 606 | 10.2.81.7 | Sauvegarde Veeam | AP 1 |
+| `SRV-ZABBIX` | 607 | 10.2.81.8 | Supervision Zabbix et Grafana | AP 2 |
+| `CLIENT01` | 601 | 10.2.81.10 | Poste Windows 11 | Infrastructure |
 
 ## Zones de RedOne et plan d'adressage prévu
 
@@ -58,6 +69,10 @@ Ce plan décrit le contexte cible ; seul le VLAN 600 (Serveurs) est déployé da
 
 ## Flux en place
 
-1. Les machines du domaine utilisent `10.2.81.2` (DC01) comme serveur DNS pour résoudre `redone.local`.
-2. Elles joignent `DC01` pour l'authentification et les stratégies de groupe.
-3. L'accès à Internet passe par la passerelle `10.2.81.1`.
+1. Les machines utilisent `10.2.81.2` (`DC01`) puis `10.2.81.3` (`DC02`) comme serveurs DNS pour résoudre `redone.local`.
+2. Elles joignent `DC01` ou `DC02` pour l'authentification et les stratégies de groupe.
+3. Les postes montent le lecteur `S:` sur le partage SMB `Services` de `truenas`.
+4. GLPI vérifie les mots de passe des employés auprès de l'annuaire (LDAP, port 389).
+5. L'accès à Internet passe par la passerelle `10.2.81.1`.
+6. `SRV-ZABBIX` interroge les agents des serveurs sur le port 10050 ; Grafana lit les données de Zabbix en local.
+7. Veeam sauvegarde `DC01` vers `SRV-VEEAM`.
