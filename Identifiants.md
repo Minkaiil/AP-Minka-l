@@ -39,10 +39,3 @@ Retour à l'[accueil](README.md).
 | Zabbix | `http://srv-zabbix.redone.local` | `Admin` | `zabbix` |
 | Grafana | `http://srv-zabbix.redone.local:3000` | `admin` | `admin` |
 | Base Zabbix (MySQL) | `localhost` sur `SRV-ZABBIX` | `zabbix_srv` (serveur), `zabbix_web` (interface) | `Minka2026!` |
-
-## Annexe : routeur Cisco
-
-| Équipement | Compte | Mot de passe |
-| --- | --- | --- |
-| `R-REDONE` | `admin-minka` | `Administrateur123!` |
-| `R-REDONE` (secours) | | `Administarteur1234!` |
